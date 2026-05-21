@@ -39,7 +39,7 @@
 ## Tech Stack
 - ArgoCD v2.x (latest stable)
 - Helm charts
-- Kubernetes 1.28+
+- Kubernetes 1.30+
 - Documentation format: Markdown + YAML
 
 ## Design

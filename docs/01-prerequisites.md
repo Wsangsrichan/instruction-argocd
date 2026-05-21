@@ -6,9 +6,9 @@
 
 ## 1. สิ่งที่ต้องเตรียมก่อนติดตั้ง ArgoCD HA
 
-### 1.1 Kubernetes Cluster (v1.28+)
+### 1.1 Kubernetes Cluster (v1.30+)
 
-ArgoCD HA ต้องการ Kubernetes cluster เวอร์ชัน 1.28 ขึ้นไป แนะนำให้ใช้ managed Kubernetes service ดังนี้:
+ArgoCD HA ต้องการ Kubernetes cluster เวอร์ชัน 1.30 ขึ้นไป แนะนำให้ใช้ managed Kubernetes service ดังนี้:
 
 - **AWS EKS** — แนะนำใช้ Fargate หรือ Managed Node Group
 - **Google GKE** — ใช้ Autopilot หรือ Standard cluster
@@ -216,7 +216,7 @@ resources:
 
 ก่อนดำเนินการติดตั้ง ให้ตรวจสอบรายการนี้ให้ครบ:
 
-- [ ] Kubernetes cluster v1.28+ พร้อมใช้งาน
+- [ ] Kubernetes cluster v1.30+ พร้อมใช้งาน
 - [ ] `kubectl` เชื่อมต่อ cluster ได้ถูกต้อง
 - [ ] Helm 3.x ติดตั้งแล้ว
 - [ ] StorageClass พร้อมใช้งาน (รองรับ RWO)

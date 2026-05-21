@@ -26,9 +26,9 @@ helm search repo argo/argo-cd --versions | head -5
 
 ```
 NAME             CHART VERSION   APP VERSION   DESCRIPTION
-argo/argo-cd     7.7.2           v2.12.0       A Helm chart for ArgoCD, a declarative...
-argo/argo-cd     7.7.1           v2.12.0       A Helm chart for ArgoCD, a declarative...
-argo/argo-cd     7.7.0           v2.12.0       A Helm chart for ArgoCD, a declarative...
+argo/argo-cd     9.3.7           v3.2.12       A Helm chart for ArgoCD, a declarative...
+argo/argo-cd     9.3.6           v3.2.6        A Helm chart for ArgoCD, a declarative...
+argo/argo-cd     9.3.5           v3.2.6        A Helm chart for ArgoCD, a declarative...
 ```
 
 ---
@@ -47,7 +47,7 @@ cat > values-ha.yaml << 'EOF'
 # --- Global HA Mode ---
 global:
   image:
-    tag: "v2.12.0"
+    tag: "v3.2.12"
 
 # --- Server (API + UI) ---
 server:
