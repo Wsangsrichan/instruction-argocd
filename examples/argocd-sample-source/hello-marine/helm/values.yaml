@@ -1,0 +1,107 @@
+# Default values for hello-marine
+# This is a YAML-formatted file.
+
+# -- Override the name
+nameOverride: ""
+fullnameOverride: ""
+
+# -- Container image
+image:
+  registry: my-registry
+  repository: hello-marine
+  tag: latest
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+# -- Number of replicas
+replicaCount: 1
+
+# -- Deployment strategy
+strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxSurge: 1
+    maxUnavailable: 0
+
+# -- Termination grace period (seconds)
+terminationGracePeriodSeconds: 30
+
+# -- Environment variables
+env:
+  - name: APP_ENV
+    value: development
+  - name: LOG_LEVEL
+    value: info
+  - name: APP_VERSION
+    value: "1.0.0"
+
+# -- Service
+service:
+  type: ClusterIP
+  port: 80
+
+# -- Ingress
+ingress:
+  enabled: false
+  className: nginx
+  annotations: {}
+  hosts: []
+  tls: []
+
+# -- Container resources
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi
+
+# -- Autoscaling
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: 80
+
+# -- Pod Disruption Budget
+podDisruptionBudget:
+  enabled: false
+  minAvailable: 1
+
+# -- Probes
+readinessProbe:
+  httpGet:
+    path: /readyz
+    port: 8080
+  initialDelaySeconds: 5
+  periodSeconds: 10
+  failureThreshold: 3
+
+livenessProbe:
+  httpGet:
+    path: /healthz
+    port: 8080
+  initialDelaySeconds: 15
+  periodSeconds: 20
+  failureThreshold: 3
+
+# -- Security context
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  fsGroup: 1000
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+# -- Node selector, affinity, tolerations
+nodeSelector: {}
+affinity: {}
+tolerations: []

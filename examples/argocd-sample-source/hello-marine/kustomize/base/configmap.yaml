@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hello-marine-config-static
+data:
+  WELCOME_MESSAGE: "Welcome aboard the Marine Ecosystem! 🐠"
+  APP_DESCRIPTION: "ArgoCD GitOps Demo — Blue Horizon Ocean Theme"

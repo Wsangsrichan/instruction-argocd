@@ -1,0 +1,30 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+
+namespace: hello-marine-staging
+
+namePrefix: staging-
+
+commonLabels:
+  environment: staging
+
+configMapGenerator:
+  - name: hello-marine-config
+    behavior: replace
+    literals:
+      - APP_ENV=staging
+      - LOG_LEVEL=info
+      - OCEAN_THEME=blue-horizon-staging
+
+patches:
+  - path: patch-replicas.yaml
+  - path: patch-resources.yaml
+  - path: patch-ingress.yaml
+  - path: patch-hpa.yaml
+
+images:
+  - name: hello-marine
+    newTag: staging-latest

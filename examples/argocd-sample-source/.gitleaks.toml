@@ -1,0 +1,9 @@
+# Gitleaks configuration — ignore known sample patterns
+title = "ArgoCD Sample Source — Gitleaks Config"
+
+[allowlist]
+  description = "Sample credentials used in documentation"
+  paths = [
+    '''secrets/sealed-secret-example.yaml''',
+    '''infrastructure/argocd/argocd-cm-sso.yaml''',
+  ]

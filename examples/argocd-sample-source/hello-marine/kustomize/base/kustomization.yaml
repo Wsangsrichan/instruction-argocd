@@ -1,0 +1,27 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: hello-marine
+
+resources:
+  - deployment.yaml
+  - service.yaml
+  - configmap.yaml
+  - hpa.yaml
+  - pdb.yaml
+
+commonLabels:
+  app: hello-marine
+  managed-by: argocd
+  part-of: marine-ecosystem
+
+images:
+  - name: hello-marine
+    newTag: latest
+
+configMapGenerator:
+  - name: hello-marine-config
+    literals:
+      - APP_ENV=development
+      - LOG_LEVEL=info
+      - OCEAN_THEME=blue-horizon

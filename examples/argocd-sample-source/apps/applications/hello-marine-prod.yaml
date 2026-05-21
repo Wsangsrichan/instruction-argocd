@@ -1,0 +1,42 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: hello-marine-prod
+  namespace: argocd
+  labels:
+    app: hello-marine
+    environment: production
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: production
+  source:
+    repoURL: https://github.com/marine-org/hello-marine.git
+    targetRevision: main
+    path: kustomize/overlays/prod
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: hello-marine-prod
+  syncPolicy:
+    # Production: optional manual sync (comment out automated for manual approval)
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - PrunePropagationPolicy=foreground
+    retry:
+      limit: 5
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
+  # Sync window: no auto-sync during business hours (9-18 Mon-Fri)
+  # syncWindows:
+  #   - kind: deny
+  #     schedule: "0 9 * * 1-5"
+  #     duration: 9h
+  #     applications:
+  #       - hello-marine-prod

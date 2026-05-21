@@ -1,0 +1,34 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-cm
+  namespace: argocd
+data:
+  url: https://argocd.ipptt.com
+  dex.config: |
+    connectors:
+      - type: github
+        id: github
+        name: GitHub
+        config:
+          clientID: $GITHUB_OAUTH_CLIENT_ID
+          clientSecret: $GITHUB_OAUTH_CLIENT_SECRET
+          orgs:
+            - name: marine-org
+      - type: google
+        id: google
+        name: Google
+        config:
+          clientID: $GOOGLE_CLIENT_ID
+          clientSecret: $GOOGLE_CLIENT_SECRET
+  # OIDC is handled via Dex
+  oidc.config: |
+    name: Dex
+    issuer: https://argocd.ipptt.com/api/dex
+    clientID: argocd
+    clientSecret: $ARGOCD_OIDC_CLIENT_SECRET
+    requestedScopes:
+      - openid
+      - profile
+      - email
+      - groups

@@ -1,0 +1,100 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: argocd-alerts
+  namespace: monitoring
+  labels:
+    app: argocd
+    part-of: marine-ecosystem
+spec:
+  groups:
+    - name: argocd
+      rules:
+        - alert: ArgoCDAppOutOfSync
+          expr: argocd_app_sync_status > 0
+          for: 10m
+          labels:
+            severity: warning
+            team: platform
+          annotations:
+            summary: "Application {{ $labels.name }} is out of sync"
+            description: "App in namespace {{ $labels.dest_namespace }} has been out of sync for 10 minutes"
+
+        - alert: ArgoCDAppDegraded
+          expr: argocd_app_health_status == 2
+          for: 5m
+          labels:
+            severity: critical
+            team: platform
+          annotations:
+            summary: "Application {{ $labels.name }} is degraded"
+            description: "App health is Degraded — immediate investigation required"
+
+        - alert: ArgoCDRedisDown
+          expr: up{job="argocd-redis"} == 0
+          for: 2m
+          labels:
+            severity: critical
+            team: platform
+          annotations:
+            summary: "ArgoCD Redis is DOWN"
+            description: "Redis is not responding — sync operations will fail"
+
+        - alert: ArgoCDHighReconcileActivity
+          expr: rate(argocd_app_reconcile_count[5m]) > 5
+          for: 5m
+          labels:
+            severity: warning
+            team: platform
+          annotations:
+            summary: "High reconcile activity detected"
+            description: "ArgoCD is reconciling applications excessively — possible config loop"
+
+        - alert: ArgoCDMissingReplicas
+          expr: |
+            kube_deployment_spec_replicas{namespace="argocd",deployment=~"argocd-server|argocd-repo-server"} 
+            - kube_deployment_status_replicas_available{namespace="argocd",deployment=~"argocd-server|argocd-repo-server"} > 0
+          for: 5m
+          labels:
+            severity: warning
+            team: platform
+          annotations:
+            summary: "ArgoCD component {{ $labels.deployment }} has missing replicas"
+            description: "Expected {{ $labels.kube_deployment_spec_replicas }} but only {{ $labels.kube_deployment_status_replicas_available }} available"
+
+    - name: hello-marine
+      rules:
+        - alert: HelloMarineDown
+          expr: up{job="hello-marine"} == 0
+          for: 2m
+          labels:
+            severity: critical
+            team: dev
+          annotations:
+            summary: "Hello Marine is DOWN"
+            description: "Application is not responding — pod may have crashed"
+
+        - alert: HelloMarineHighErrorRate
+          expr: |
+            sum(rate(http_requests_total{job="hello-marine",status=~"5.."}[5m])) 
+            / sum(rate(http_requests_total{job="hello-marine"}[5m])) > 0.05
+          for: 5m
+          labels:
+            severity: warning
+            team: dev
+          annotations:
+            summary: "Hello Marine high error rate (>5%)"
+            description: "Error rate is {{ $value | humanizePercentage }}"
+
+        - alert: HelloMarineHighLatency
+          expr: |
+            histogram_quantile(0.95, 
+              sum(rate(http_request_duration_seconds_bucket{job="hello-marine"}[5m])) by (le)
+            ) > 1
+          for: 5m
+          labels:
+            severity: warning
+            team: dev
+          annotations:
+            summary: "Hello Marine P95 latency > 1s"
+            description: "P95 latency is {{ $value }}s"

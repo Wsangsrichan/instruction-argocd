@@ -1,0 +1,48 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: hello-marine
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions:
+    - missingkey=error
+  generators:
+    - list:
+        elements:
+          - env: dev
+            namespace: hello-marine-dev
+            replicas: "1"
+            cpuLimit: 100m
+            memLimit: 64Mi
+          - env: staging
+            namespace: hello-marine-staging
+            replicas: "2"
+            cpuLimit: 300m
+            memLimit: 256Mi
+          - env: prod
+            namespace: hello-marine-prod
+            replicas: "3"
+            cpuLimit: 500m
+            memLimit: 512Mi
+  template:
+    metadata:
+      name: 'hello-marine-{{.env}}'
+      labels:
+        app: hello-marine
+        environment: '{{.env}}'
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/marine-org/hello-marine.git
+        targetRevision: main
+        path: 'kustomize/overlays/{{.env}}'
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: '{{.namespace}}'
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true

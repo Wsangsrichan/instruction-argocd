@@ -1,0 +1,41 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: production
+  namespace: argocd
+spec:
+  description: Production application project — Marine Ecosystem
+  sourceRepos:
+    - https://github.com/marine-org/*
+  destinations:
+    - namespace: prod-*
+      server: https://kubernetes.default.svc
+    - namespace: hello-marine-prod
+      server: https://kubernetes.default.svc
+  clusterResourceWhitelist:
+    - group: '*'
+      kind: '*'
+  namespaceResourceBlacklist:
+    - group: ''
+      kind: ResourceQuota
+  syncWindows:
+    - kind: deny
+      schedule: "0 9 * * 1-5"
+      duration: 9h
+      applications:
+        - 'prod-*'
+      manualSync: false
+  roles:
+    - name: prod-deployer
+      description: Can sync/deploy to production
+      policies:
+        - p, proj:production:prod-deployer, applications, sync, production/*, allow
+        - p, proj:production:prod-deployer, applications, get, production/*, allow
+      groups:
+        - admin@ipptt.com
+    - name: prod-viewer
+      description: Read-only access to production
+      policies:
+        - p, proj:production:prod-viewer, applications, get, production/*, allow
+      groups:
+        - dev-team@ipptt.com

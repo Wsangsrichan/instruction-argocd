@@ -1,0 +1,62 @@
+# Staging environment — mirrors production but smaller scale
+replicaCount: 2
+
+strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxSurge: 1
+    maxUnavailable: 0
+
+image:
+  registry: my-registry
+  repository: hello-marine
+  tag: staging-latest
+  pullPolicy: IfNotPresent
+
+env:
+  - name: APP_ENV
+    value: staging
+  - name: LOG_LEVEL
+    value: info
+  - name: APP_VERSION
+    value: staging-latest
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 300m
+    memory: 256Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 4
+  targetCPUUtilizationPercentage: 75
+  targetMemoryUtilizationPercentage: 80
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+  hosts:
+    - host: staging.hello-marine.ipptt.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: staging-hello-marine-tls
+      hosts:
+        - staging.hello-marine.ipptt.com

@@ -1,0 +1,36 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: hello-marine-pre-switch-test
+  annotations:
+    argocd.argoproj.io/hook: PreSync
+    argocd.argoproj.io/hook-delete-policy: HookSucceeded
+spec:
+  template:
+    spec:
+      containers:
+        - name: test
+          image: curlimages/curl:latest
+          command:
+            - /bin/sh
+            - -c
+            - |
+              echo "=== Pre-Switch Tests: hello-marine ==="
+
+              # Test health endpoint
+              echo "1. Testing /healthz..."
+              curl -sf http://hello-marine-preview/healthz && echo " ✓" || { echo " ✗ FAIL"; exit 1; }
+
+              # Test version endpoint
+              echo "2. Testing /api/version..."
+              curl -sf http://hello-marine-preview/api/version && echo " ✓" || { echo " ✗ FAIL"; exit 1; }
+
+              # Test response for 200
+              echo "3. Testing homepage..."
+              HTTP_CODE=$(curl -s -o /dev/null -w '%{http_code}' http://hello-marine-preview/)
+              [ "$HTTP_CODE" = "200" ] && echo " ✓ (HTTP $HTTP_CODE)" || { echo " ✗ FAIL (HTTP $HTTP_CODE)"; exit 1; }
+
+              echo ""
+              echo "=== All pre-switch tests PASSED! ==="
+      restartPolicy: Never
+  backoffLimit: 2

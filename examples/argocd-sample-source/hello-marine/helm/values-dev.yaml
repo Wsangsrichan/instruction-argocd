@@ -1,0 +1,49 @@
+# Dev environment overrides
+replicaCount: 1
+
+image:
+  registry: my-registry
+  repository: hello-marine
+  tag: dev-latest
+  pullPolicy: Always
+
+env:
+  - name: APP_ENV
+    value: development
+  - name: LOG_LEVEL
+    value: debug
+  - name: APP_VERSION
+    value: dev-latest
+  - name: FEATURE_FLAGS
+    value: debug-mode,hot-reload,verbose-logging
+
+resources:
+  requests:
+    cpu: 25m
+    memory: 32Mi
+  limits:
+    cpu: 100m
+    memory: 64Mi
+
+autoscaling:
+  enabled: false
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+    cert-manager.io/cluster-issuer: letsencrypt-staging
+  hosts:
+    - host: dev.hello-marine.ipptt.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: dev-hello-marine-tls
+      hosts:
+        - dev.hello-marine.ipptt.com

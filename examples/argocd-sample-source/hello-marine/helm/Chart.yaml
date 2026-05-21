@@ -1,0 +1,16 @@
+apiVersion: v2
+name: hello-marine
+description: Marine-themed sample web app — ArgoCD GitOps demo
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+keywords:
+  - marine
+  - argocd
+  - gitops
+  - demo
+maintainers:
+  - name: marine-team
+    email: platform@ipptt.com
+sources:
+  - https://github.com/marine-org/hello-marine

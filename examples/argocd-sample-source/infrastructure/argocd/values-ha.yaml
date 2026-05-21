@@ -1,0 +1,148 @@
+# ============================================================
+# ArgoCD HA Configuration — values-ha.yaml
+# Marine Ecosystem — Blue Horizon Ocean Theme 🌊
+# ============================================================
+
+global:
+  image:
+    tag: "v2.12.0"
+
+# --- Server (API + UI) ---
+server:
+  replicas: 3
+
+  ingress:
+    enabled: false  # Will use separate Ingress manifest
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: "1"
+      memory: 512Mi
+
+  extraArgs:
+    - --insecure
+
+  service:
+    type: LoadBalancer
+
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: true
+
+# --- Repo Server ---
+repoServer:
+  replicas: 3
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+
+  autoscaling:
+    enabled: false
+    # minReplicas: 3
+    # maxReplicas: 10
+    # targetCPUUtilizationPercentage: 75
+
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: true
+
+# --- Application Controller ---
+controller:
+  replicas: 3
+  enableStatefulSet: true
+
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "2"
+      memory: 2Gi
+
+  args:
+    statusProcessors: "20"
+    operationProcessors: "10"
+
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: true
+
+  logLevel: info
+  logFormat: json
+
+# --- Redis HA (Sentinel Mode) ---
+redis:
+  enabled: false
+
+redis-ha:
+  enabled: true
+
+  sentinel:
+    quorum: 2
+
+  replicas: 3
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: "1"
+      memory: 256Mi
+
+  persistentVolume:
+    enabled: true
+    size: 1Gi
+    # storageClassName: "gp3"
+
+  hardAntiAffinity: true
+  podAntiAffinityPreset: hard
+
+# --- ApplicationSet Controller ---
+applicationSet:
+  enabled: true
+  replicas: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 512Mi
+
+# --- Notifications Controller ---
+notifications:
+  enabled: true
+  replicas: 1
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: "200m"
+      memory: 128Mi
+
+# --- Dex (SSO) ---
+dex:
+  enabled: true
+
+# --- Dedicated Node Pool (optional) ---
+# server:
+#   nodeSelector:
+#     nodepool: argocd
+#   tolerations:
+#     - key: "dedicated"
+#       operator: "Equal"
+#       value: "argocd"
+#       effect: "NoSchedule"

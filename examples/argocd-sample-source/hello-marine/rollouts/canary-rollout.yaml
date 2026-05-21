@@ -1,0 +1,117 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: hello-marine-canary
+  labels:
+    app: hello-marine
+    strategy: canary
+spec:
+  replicas: 5
+  selector:
+    matchLabels:
+      app: hello-marine
+  template:
+    metadata:
+      labels:
+        app: hello-marine
+    spec:
+      containers:
+        - name: hello-marine
+          image: my-registry/hello-marine:v1.0.0
+          ports:
+            - name: http
+              containerPort: 8080
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 20
+  strategy:
+    canary:
+      canaryService: hello-marine-canary-svc
+      stableService: hello-marine-stable-svc
+      trafficRouting:
+        nginx:
+          stableIngress: hello-marine-canary-ingress
+      analysis:
+        templates:
+          - templateName: success-rate
+        startingStep: 2
+        args:
+          - name: service-name
+            value: hello-marine-canary-svc
+      steps:
+        - setWeight: 10
+        - pause:
+            duration: 5m
+        - setWeight: 30
+        - pause:
+            duration: 5m
+        - setWeight: 60
+        - pause:
+            duration: 5m
+        - setWeight: 100
+      abortScaleDownDelaySeconds: 30
+---
+# Stable Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: hello-marine-stable-svc
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+  selector:
+    app: hello-marine
+---
+# Canary Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: hello-marine-canary-svc
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+  selector:
+    app: hello-marine
+---
+# Ingress for Canary
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: hello-marine-canary-ingress
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: hello-marine.ipptt.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: hello-marine-stable-svc
+                port:
+                  number: 80
