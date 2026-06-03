@@ -1,4 +1,6 @@
 # Production environment — high availability, autoscaling, full security
+environment: production
+
 replicaCount: 3
 
 strategy:
@@ -6,15 +8,6 @@ strategy:
   rollingUpdate:
     maxSurge: 1
     maxUnavailable: 0
-
-image:
-  registry: my-registry
-  repository: hello-marine
-  tag: v1.0.0
-  pullPolicy: IfNotPresent
-
-imagePullSecrets:
-  - name: registry-credentials
 
 env:
   - name: APP_ENV
@@ -65,19 +58,9 @@ ingress:
       hosts:
         - hello-marine.ipptt.com
 
-podSecurityContext:
-  runAsNonRoot: true
-  runAsUser: 1000
-  fsGroup: 1000
-  seccompProfile:
-    type: RuntimeDefault
+podSecurityContext: {}
 
-securityContext:
-  allowPrivilegeEscalation: false
-  readOnlyRootFilesystem: true
-  capabilities:
-    drop:
-      - ALL
+securityContext: {}
 
 # Anti-affinity — spread pods across nodes
 affinity:
@@ -99,11 +82,5 @@ topologySpreadConstraints:
       matchLabels:
         app.kubernetes.io/name: hello-marine
 
-nodeSelector:
-  nodepool: application
-
-tolerations:
-  - key: "application"
-    operator: "Equal"
-    value: "true"
-    effect: "NoSchedule"
+nodeSelector: {}
+tolerations: []

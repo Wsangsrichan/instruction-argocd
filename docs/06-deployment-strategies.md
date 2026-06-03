@@ -803,8 +803,68 @@ kubectl argo rollouts get rollout my-app -n my-app
 │                      │      │  • Stable pods ยังให้บริการ       │
 │  ...60%...100%       │      │  • Traffic กลับไป stable        │
 │                      │      │  • แจ้ง alert ไปยัง Slack        │
-│  PROMOTE COMPLETE    │      └──────────────────────────────────┘
+│ PROMOTE COMPLETE    │      └──────────────────────────────────┘
 └──────────────────────┘
 ```
+
+---
+
+## 8. ⚠️ Troubleshooting & Validation Notes
+
+> ✅ ทดสอบแล้วบน K8s v1.30.3 (2025-06-03)
+
+### Pitfall 1: ไม่มี Prometheus → Analysis Templates ล้มเหลว
+
+Argo Rollouts AnalysisTemplate ใช้ Prometheus metrics โดยค่าเริ่มต้น ถ้า cluster ไม่มี Prometheus:
+
+```yaml
+# ❌ ใช้ไม่ได้ถ้าไม่มี Prometheus
+prePromotionAnalysis:
+  templates:
+    - templateName: success-rate
+```
+
+**วิธีแก้**: ลบ analysis section ออกทั้งหมด หรือใช้ job-based analysis (run Kubernetes Job)
+
+### Pitfall 2: ไม่มี Ingress Controller → `setWeight` ใช้ไม่ได้
+
+Canary `setWeight` ต้องมี Ingress controller (nginx) หรือ Service Mesh ถ้าไม่มี:
+
+```yaml
+# ❌ ใช้ไม่ได้ถ้าไม่มี Ingress controller
+steps:
+  - setWeight: 10
+
+# ✅ ใช้ scale-based canary แทน
+steps:
+  - setCanaryScale:
+      replicas: 1
+```
+
+### Pitfall 3: Image ไม่สามารถ pull ได้
+
+```yaml
+# ❌ Private registry ที่ cluster pull ไม่ได้
+image: my-registry/my-app:v1.0.0
+
+# ✅ ใช้ public image สำหรับทดสอบ
+image: nginx:alpine
+```
+
+### Pitfall 4: Health probes ต้อง compatible กับ container
+
+```yaml
+# ถ้าใช้ nginx:alpine → ใช้ tcpSocket
+readinessProbe:
+  tcpSocket:
+    port: 80
+```
+
+### ทดสอบบน K8s จริง
+
+| Strategy | Status | Replicas | Notes |
+|----------|--------|----------|-------|
+| Blue-Green | ✅ Healthy | 3 | Manual promotion, no analysis |
+| Canary | ✅ Healthy | 5 | Scale-based (setCanaryScale), no ingress |
 
 🤖 สร้างโดย marine-ai → instruction-argocd

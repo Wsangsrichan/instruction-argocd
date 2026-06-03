@@ -1,0 +1,83 @@
+================================================================
+ArgoCD Install Test — Phase 2 Log
+Date: 2026-06-03 14:00–14:06 UTC
+================================================================
+
+STEP 1: Namespace
+  Command: kubectl create namespace argocd
+  Result: AlreadyExists — namespace was pre-created
+  Status: OK
+
+STEP 2: Helm Check
+  Command: which helm
+  Result: /home/deploy-app/bin/helm — Helm is installed
+  Status: OK
+
+STEP 3: Helm Install
+  Command: helm repo add argo https://argoproj.github.io/argo-helm && helm repo update
+  Result: Repo "argo" already existed, update succeeded
+
+  Command: helm install argocd argo/argo-cd --namespace argocd
+  Result: INSTALLATION FAILED: cannot re-use a name that is still in use
+  Meaning: ArgoCD was already installed via Helm (revision 1, deployed at 14:00:39 UTC)
+  Status: Already deployed — no action taken
+
+  helm list output:
+    NAME=argocd  NAMESPACE=argocd  REVISION=1  STATUS=deployed
+    CHART=argo-cd-9.5.17  APP_VERSION=v3.4.3
+
+STEP 4: N/A (Helm was available, raw manifests not needed)
+
+STEP 5: Pod Status (checked ~3min after install)
+  ---------------------------------------------------------------
+  RUNNING (Healthy):
+    argocd-application-controller-0       1/1 Running  workernode-0
+    argocd-application-controller-1       1/1 Running  workernode-2
+    argocd-application-controller-2       1/1 Running  workernode-1
+    argocd-applicationset-controller-...  1/1 Running  workernode-1
+    argocd-dex-server-...                 1/1 Running  workernode-2
+    argocd-notifications-controller-...   1/1 Running  workernode-2
+    argocd-server-... (3 replicas)        1/1 Running  all 3 worker nodes
+
+  RUNNING (Unhealthy — CrashLooping):
+    argocd-repo-server-... (3 replicas)   0/1 or 1/1  4 restarts each
+      Logs show: starts OK, then health check fails with
+      "rpc error: code = Canceled desc = context canceled"
+      Likely caused by redis being unavailable (see below)
+
+  INIT BLOCKED:
+    argocd-redis-ha-haproxy (3 replicas)  0/1 Init:0/1  restarting
+      Init container waiting for service argocd-redis-ha-announce-0
+      which depends on the Pending redis-ha-server-0 pod
+
+  PENDING:
+    argocd-redis-ha-server-0              0/3 Pending  no node assigned
+      Reason: unbound PersistentVolumeClaim (data-argocd-redis-ha-server-0)
+  ---------------------------------------------------------------
+
+ROOT CAUSE: No StorageClass defined in the cluster
+  kubectl get sc → "No resources found"
+  PVC data-argocd-redis-ha-server-0 is Pending because there is no
+  default StorageClass to dynamically provision a volume.
+
+  This cascades:
+    No SC → PVC Pending → redis-ha-server-0 Pending
+    → haproxy init containers can't reach redis → haproxy stuck
+    → repo-server health checks timeout (no redis for caching)
+
+FIX OPTIONS:
+  1. Install a default StorageClass (e.g., local-path-provisioner for
+     bare-metal, or the cloud provider's CSI driver)
+  2. Manually create a PV that satisfies the PVC
+  3. Reinstall ArgoCD with Redis HA disabled (single redis, no PVC):
+       helm upgrade argocd argo/argo-cd -n argocd \
+         --set redis-ha.enabled=false \
+         --set redis.enabled=true
+
+SUMMARY
+  Method:       Helm (already installed, revision 1)
+  Chart:        argo-cd-9.5.17 / App v3.4.3
+  Core pods:    11/17 Running, 3 CrashLooping, 3 Init:Blocked
+  Blocker:      No StorageClass → redis-ha PVC unbound
+  Action:       Need StorageClass or Redis HA disable to proceed
+================================================================

@@ -16,7 +16,7 @@ echo ""
 
 # Pod counts by component
 echo "📊 === Component Replicas ==="
-for comp in server repo-server application-controller redis-ha; do
+for comp in server repo-server application-controller redis; do
   COUNT=$(kubectl get pods -n argocd -l app.kubernetes.io/name=argocd-$comp --no-headers 2>/dev/null | grep -c Running || echo "0")
   echo "  $comp: $COUNT Running"
 done
@@ -42,12 +42,12 @@ echo ""
 
 # Redis Status
 echo "📊 === Redis Status ==="
-REDIS_POD=$(kubectl get pods -n argocd -l app.kubernetes.io/name=argocd-redis-ha --no-headers -o name 2>/dev/null | head -1)
+REDIS_POD=$(kubectl get pods -n argocd -l app.kubernetes.io/name=argocd-redis --no-headers -o name 2>/dev/null | head -1)
 if [ -n "$REDIS_POD" ]; then
-  PONG=$(kubectl exec -n argocd "$REDIS_POD" -c redis -- redis-cli ping 2>/dev/null || echo "FAIL")
+  PONG=$(kubectl exec -n argocd "$REDIS_POD" -- redis-cli ping 2>/dev/null || echo "FAIL")
   echo "  Redis ping: $PONG"
 else
-  echo "  ⚠ No Redis HA pods found"
+  echo "  ⚠ No Redis pods found"
 fi
 echo ""
 
@@ -63,7 +63,9 @@ echo ""
 
 # Leader Election
 echo "📊 === Controller Leader ==="
-LEADER=$(kubectl get lease -n argocd argocd-application-controller-leader-election -o jsonpath='{.spec.holderIdentity}' 2>/dev/null || echo "unknown")
+LEADER=$(kubectl get lease -n argocd argocd-application-controller-leader-election -o jsonpath='{.spec.holderIdentity}' 2>/dev/null || \
+         kubectl get configmap -n argocd argocd-application-controller-leader-election -o jsonpath='{.metadata.annotations.control-plane\.alpha\.kubernetes\.io/leader}' 2>/dev/null || \
+         echo "N/A (StatefulSet, no lease)")
 echo "  Leader: $LEADER"
 echo ""
 

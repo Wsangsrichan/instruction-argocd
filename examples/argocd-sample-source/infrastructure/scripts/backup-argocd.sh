@@ -5,7 +5,8 @@
 # ============================================================
 set -euo pipefail
 
-BACKUP_DIR="/backups/argocd/$(date +%Y-%m-%d_%H%M)"
+BACKUP_ROOT="${BACKUP_ROOT:-/backups/argocd}"
+BACKUP_DIR="$BACKUP_ROOT/$(date +%Y-%m-%d_%H%M)"
 RETENTION_DAYS=30
 
 mkdir -p "$BACKUP_DIR"
@@ -65,7 +66,7 @@ rm -rf "$BACKUP_DIR"
 
 # 10. Cleanup old backups
 log "  → Cleaning up backups older than $RETENTION_DAYS days..."
-find /backups/argocd/ -name "*.tar.gz" -mtime +$RETENTION_DAYS -delete 2>/dev/null || true
+find "$BACKUP_ROOT/" -name "*.tar.gz" -mtime +$RETENTION_DAYS -delete 2>/dev/null || true
 
 SIZE=$(du -h "$BACKUP_DIR.tar.gz" | cut -f1)
 log "✅ Backup complete: $BACKUP_DIR.tar.gz ($SIZE)"

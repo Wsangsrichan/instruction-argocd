@@ -1,0 +1,68 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: hello-marine-dev
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Wsangsrichan/instruction-argocd.git
+    targetRevision: HEAD
+    path: examples/argocd-sample-source/hello-marine/kustomize/overlays/dev
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: hello-marine-dev
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: hello-marine-staging
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Wsangsrichan/instruction-argocd.git
+    targetRevision: HEAD
+    path: examples/argocd-sample-source/hello-marine/kustomize/overlays/staging
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: hello-marine-staging
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: hello-marine-prod
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Wsangsrichan/instruction-argocd.git
+    targetRevision: HEAD
+    path: examples/argocd-sample-source/hello-marine/kustomize/overlays/prod
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: hello-marine-prod
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

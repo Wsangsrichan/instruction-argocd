@@ -1,11 +1,7 @@
 # Dev environment overrides
-replicaCount: 1
+environment: development
 
-image:
-  registry: my-registry
-  repository: hello-marine
-  tag: dev-latest
-  pullPolicy: Always
+replicaCount: 1
 
 env:
   - name: APP_ENV

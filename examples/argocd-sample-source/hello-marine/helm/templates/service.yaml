@@ -10,7 +10,7 @@ spec:
   ports:
     - name: http
       port: {{ .Values.service.port }}
-      targetPort: 8080
+      targetPort: 80
       protocol: TCP
   selector:
     {{- include "hello-marine.selectorLabels" . | nindent 4 }}

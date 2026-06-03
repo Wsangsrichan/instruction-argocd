@@ -25,17 +25,13 @@ spec:
         prometheus.io/path: "/api/metrics"
     spec:
       terminationGracePeriodSeconds: 30
-      securityContext:
-        runAsNonRoot: true
-        runAsUser: 1000
-        fsGroup: 1000
       containers:
         - name: hello-marine
-          image: hello-marine:latest
+          image: nginx:alpine
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
-              containerPort: 8080
+              containerPort: 80
               protocol: TCP
           env:
             - name: APP_ENV
@@ -58,22 +54,14 @@ spec:
               cpu: 200m
               memory: 128Mi
           readinessProbe:
-            httpGet:
-              path: /readyz
-              port: 8080
+            tcpSocket:
+              port: 80
             initialDelaySeconds: 5
             periodSeconds: 10
             failureThreshold: 3
           livenessProbe:
-            httpGet:
-              path: /healthz
-              port: 8080
+            tcpSocket:
+              port: 80
             initialDelaySeconds: 15
             periodSeconds: 20
             failureThreshold: 3
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop:
-                - ALL

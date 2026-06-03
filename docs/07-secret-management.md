@@ -253,4 +253,60 @@ fi
 
 ---
 
+## 9. ⚠️ Troubleshooting & Validation Notes
+
+> ✅ ทดสอบแล้วบน K8s v1.30.3 (2025-06-03)
+
+### Pitfall 1: kubeseal ต้อง install แบบไม่มี sudo
+
+```bash
+# ถ้าไม่มี sudo:
+mkdir -p ~/.local/bin
+cp kubeseal ~/.local/bin/kubeseal
+chmod +x ~/.local/bin/kubeseal
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+### Pitfall 2: SealedSecret scope ต้องตรงกับ namespace
+
+```bash
+# ❌ scope ไม่ตรง — controller จะ decrypt ไม่ได้
+kubeseal --scope cluster-wide ... | kubectl apply -n hello-marine-prod
+
+# ✅ ใช้ namespace-wide หรือ strict
+kubeseal --scope namespace-wide -n hello-marine-prod
+```
+
+### Pitfall 3: SealedSecret มี `spec.encryptedData` ครบทุก field
+
+```yaml
+# ❌ มีแค่ placeholder — controller decrypt ไม่ได้
+encryptedData:
+  username: AgB4...REPLACE_WITH_ACTUAL_ENCRYPTED_VALUE...
+
+# ✅ ใช้ค่า encrypted จริงจาก kubeseal
+encryptedData:
+  username: AgCqfQ4oNXqEN...
+  password: AgCCYeTuG1mt7...
+```
+
+### Pitfall 4: ExternalSecret ต้องติดตั้ง ESO ก่อน
+
+```bash
+# ถ้ายังไม่มี ExternalSecret CRD — ต้องติดตั้งก่อน
+helm repo add external-secrets https://charts.external-secrets.io
+helm install external-secrets external-secrets/external-secrets -n external-secrets --create-namespace
+```
+
+### ทดสอบบน K8s จริง
+
+| Test | Status |
+|------|--------|
+| Sealed Secrets Controller | ✅ Running (kube-system) |
+| kubeseal v0.37.0 | ✅ |
+| Create → Seal → Apply → Decrypt | ✅ |
+| test-db-creds (admin/MySecurePass123) | ✅ Verified |
+| db-credentials (prod-admin/S3cur3Pr0dP@ss) | ✅ Verified |
+| ExternalSecret (ESO) | ⚠️ CRD not installed |
+
 > 🤖 สร้างโดย marine-ai → instruction-argocd

@@ -1,0 +1,123 @@
+================================================================================
+Phase 1 — Prerequisites Validation Log
+================================================================================
+Timestamp : 2026-06-03
+Cluster   : K8s v1.30.3 (server v1.30.14)
+Doc       : docs/01-prerequisites.md
+================================================================================
+
+CHECK RESULTS
+--------------------------------------------------------------------------------
+
+[1] Kubernetes Version — v1.30+
+  Result  : PASS
+  Doc says: v1.30+
+  Actual  : Client v1.30.3 / Server v1.30.14
+  Notes   : Meets the v1.30+ requirement.
+
+  ⚠ DOC ISSUE: The doc uses `kubectl version --short` which is REMOVED in
+  kubectl v1.30+. Running it produces:
+    "error: unknown flag: --short"
+  The correct command is simply `kubectl version`.
+  This affects line 76 and the expected output block (lines 91-94).
+
+[2] Cluster Nodes — 3+ nodes
+  Result  : PASS
+  Doc says: 3 nodes minimum, 2 CPU / 4 GiB each
+  Actual  : 6 nodes (3 control-plane + 3 worker), all Ready, v1.30.3
+  Nodes:
+    controlplan-0  Ready  control-plane  26m  168.144.130.226
+    controlplan-1  Ready  control-plane  23m  206.189.146.80
+    controlplan-2  Ready  control-plane  21m  159.223.49.184
+    workernode-0   Ready  <none>         20m  178.128.109.149
+    workernode-1   Ready  <none>         20m  178.128.103.51
+    workernode-2   Ready  <none>         20m  168.144.97.127
+  Notes   : Exceeds minimum. All running Ubuntu 24.04.4 LTS with
+            containerd 2.2.4, kernel 6.8.0-124-generic.
+
+[3] Helm 3.x
+  Result  : FAIL ❌
+  Doc says: Helm 3.x required
+  Actual  : helm is NOT INSTALLED
+  Details : Command `helm` not found in PATH. Also checked helm3, snap —
+            none present.
+  Action  : Install Helm 3 before proceeding:
+            curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+
+[4] StorageClass (RWO support)
+  Result  : FAIL ❌
+  Doc says: At least one StorageClass with RWO support (gp3, standard, etc.)
+  Actual  : No StorageClasses found — `kubectl get storageclass` returned
+            "No resources found"
+  Action  : Install a CSI driver and create a StorageClass. Options:
+            - Longhorn:  kubectl apply -f https://raw.githubusercontent.com/longhorn/longhorn/master/deploy/longhorn.yaml
+            - OpenEBS:   kubectl apply -f https://openebs.github.io/charts/openebs-operator.yaml
+            - Local path provisioner (dev only):
+              kubectl apply -f https://raw.githubusercontent.com/rancher/local-path-provisioner/master/deploy/local-path-storage.yaml
+
+[5] Resource Availability (kubectl top nodes)
+  Result  : FAIL ❌
+  Doc says: Recommends running `kubectl top nodes` to check resources
+  Actual  : metrics-server is NOT INSTALLED
+  Action  : Install metrics-server:
+            kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
+            (May need --kubelet-insecure-tls for self-signed certs)
+
+[6] Ingress Controller
+  Result  : FAIL ❌
+  Doc says: Ingress controller needed for exposing ArgoCD (pre-flight checklist)
+  Actual  : No ingress controller pods found in any namespace
+  Action  : Install ingress-nginx (or alternative):
+            kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/main/deploy/static/provider/cloud/deploy.yaml
+
+[7] cert-manager (for Ch.3 TLS)
+  Result  : FAIL ❌
+  Doc says: Required for later chapters (TLS certificates)
+  Actual  : No cert-manager pods found in any namespace
+  Action  : Install cert-manager before Chapter 3:
+            kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.14.5/cert-manager.yaml
+
+================================================================================
+SUMMARY
+================================================================================
+
+✅ Passed:  2 / 7
+❌ Failed:  5 / 7
+
+PASSED:
+  [1] Kubernetes version v1.30+  (Client v1.30.3 / Server v1.30.14)
+  [2] Cluster nodes 3+          (6 nodes, all Ready)
+
+FAILED:
+  [3] Helm 3.x                  — not installed
+  [4] StorageClass RWO          — no StorageClasses exist
+  [5] metrics-server            — not installed (can't verify resources)
+  [6] Ingress controller        — not installed
+  [7] cert-manager              — not installed
+
+================================================================================
+DOC ISSUES FOUND
+================================================================================
+
+1. `kubectl version --short` is REMOVED in kubectl v1.30+
+   - Location: docs/01-prerequisites.md lines 76, 91-94
+   - The --short flag was deprecated in v1.28 and removed in v1.30+
+   - Fix: Change command to `kubectl version` and update expected output
+
+2. Node resource specs (CPU/memory per node) cannot be verified without
+   metrics-server. The doc should note that `kubectl top nodes` requires
+   metrics-server as a dependency, not just as an optional check.
+
+================================================================================
+RECOMMENDATIONS (in order of priority)
+================================================================================
+
+1. Install Helm 3          — blocking for Chapter 2 (Helm install)
+2. Install a StorageClass  — blocking for Redis HA PVCs
+3. Install metrics-server  — needed to verify node capacity
+4. Install ingress-nginx   — needed for Ingress setup
+5. Install cert-manager    — needed before Chapter 3 (TLS)
+
+================================================================================
+END OF LOG
+================================================================================

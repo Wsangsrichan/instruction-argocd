@@ -1,0 +1,115 @@
+# ============================================================
+# ArgoCD HA Configuration — values-ha.yaml
+# ============================================================
+
+# --- Global HA Mode ---
+global:
+  image:
+    tag: "v3.2.12"
+
+# --- Server (API + UI) ---
+server:
+  replicas: 3
+
+  ingress:
+    enabled: false
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: "1"
+      memory: 512Mi
+
+  extraArgs:
+    - --insecure
+
+  service:
+    type: LoadBalancer
+
+# --- Repo Server ---
+repoServer:
+  replicas: 3
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+
+  autoscaling:
+    enabled: false
+
+# --- Application Controller ---
+controller:
+  replicas: 3
+
+  enableStatefulSet: true
+
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "2"
+      memory: 2Gi
+
+  args:
+    statusProcessors: "20"
+    operationProcessors: "10"
+
+# --- Redis HA (Sentinel Mode) ---
+redis:
+  enabled: false
+
+redis-ha:
+  enabled: true
+
+  sentinel:
+    quorum: 2
+
+  replicas: 3
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: "1"
+      memory: 256Mi
+
+  persistentVolume:
+    enabled: true
+    size: 1Gi
+
+  hardAntiAffinity: true
+  podAntiAffinityPreset: hard
+
+# --- ApplicationSet Controller ---
+applicationSet:
+  enabled: true
+
+  replicas: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 512Mi
+
+# --- Notifications Controller ---
+notifications:
+  enabled: true
+
+  replicas: 1
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: "200m"
+      memory: 128Mi

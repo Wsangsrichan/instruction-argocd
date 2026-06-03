@@ -927,10 +927,71 @@ spec:
 │  debug logging           info logging                        │
 │  no HPA                  HPA 2-4                             │
 │                                                              │
-│  prod: 3 replicas        HPA 3-10                            │
-│  warn logging            PDB enabled                         │
-│  TLS ingress             topology spread                     │
+│ prod: 3 replicas        HPA 3-10                            │
+│ warn logging            PDB enabled                         │
+│ TLS ingress             topology spread                     │
 └──────────────────────────────────────────────────────────────┘
 ```
+
+---
+
+## 10. ⚠️ Troubleshooting & Validation Notes
+
+> ✅ ทดสอบแล้วบน K8s v1.30.3 (2025-06-03)
+
+### Pitfall 1: Kustomize patch ต้องมี target resource ใน base
+
+```bash
+# Error: no matches for Id Ingress.v1.networking.k8s.io/...
+```
+
+**สาเหตุ**: Overlay อ้างอิง patch ที่ไม่มี resource นั้นใน base (เช่น `patch-ingress.yaml` แต่ base ไม่มี Ingress resource)
+
+**วิธีแก้**: 
+- เพิ่ม ingress resource ใน base / หรือ
+- ลบ patch ที่ไม่มี target ออกจาก `kustomization.yaml`
+
+### Pitfall 2: Helm `env` เป็น array ไม่ใช่ map
+
+```yaml
+# ❌ ผิด — env เป็น array
+{{ .Values.env.APP_ENV }}
+
+# ✅ ถูก — ใช้ top-level field แยก
+{{ .Values.environment }}
+```
+
+**คำแนะนำ**: ใช้ field แยกสำหรับ environment name (เช่น `.Values.environment`) แทนการ extract จาก env array
+
+### Pitfall 3: Health probes ต้อง compatible กับ container image
+
+ถ้าใช้ `nginx:alpine` แทน custom app:
+- เปลี่ยน `httpGet /healthz:8080` → `tcpSocket 80` (nginx ไม่มี /healthz endpoint)
+- เปลี่ยน `containerPort: 8080` → `80`
+- ลบ restrictive security context (`readOnlyRootFilesystem`, `runAsNonRoot`)
+
+### Pitfall 4: Production security context กับ nginx
+
+```yaml
+# ❌ nginx ต้องการเขียนไฟล์ temp — ใช้ไม่ได้กับ readOnlyRootFilesystem
+securityContext:
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  capabilities:
+    drop: ["ALL"]
+
+# ✅ สำหรับ nginx — ใช้เฉพาะ seccompProfile + topologySpread
+securityContext:
+  seccompProfile:
+    type: RuntimeDefault
+```
+
+### ทดสอบบน K8s จริง
+
+| Environment | Replicas | Status |
+|-------------|----------|--------|
+| dev | 1 | ✅ Running |
+| staging | 2 | ✅ Running |
+| prod | 3 | ✅ Running |
 
 🤖 สร้างโดย marine-ai → instruction-argocd

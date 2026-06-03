@@ -49,7 +49,9 @@ brew install helm
 - **EKS:** `gp3` (default) หรือ `io1`/`io2`
 - **GKE:** `standard` หรือ `standard-rwo`
 - **AKS:** `managed-premium`
-- **On-prem:** Ceph RBD, Longhorn, OpenEBS, NFS CSI
+- **On-prem:** Ceph RBD, Longhorn, OpenEBS, NFS CSI, **local-path-provisioner** (recommended for homelab/small clusters)
+
+> **⚠️ สำคัญ:** StorageClass เป็นสิ่งจำเป็น (REQUIRED) สำหรับ redis-ha ถ้า cluster ไม่มี StorageClass ที่รองรับ dynamic provisioning, redis-ha pods จะไม่สามารถสร้าง PVC ได้และจะ pending ถาวร
 
 ### 1.5 DNS Records (สำหรับ Ingress)
 
@@ -73,7 +75,7 @@ brew install helm
 
 ```bash
 # ตรวจสอบ Kubernetes version
-kubectl version --short
+kubectl version
 
 # ตรวจสอบ nodes
 kubectl get nodes -o wide
@@ -88,7 +90,7 @@ kubectl get storageclass
 **ตัวอย่างผลลัพธ์ที่คาดหวัง:**
 
 ```
-$ kubectl version --short
+$ kubectl version
 Client Version: v1.30.0
 Kustomize Version: v5.0.4-0.20230601165947-6ce0bf390ce3
 Server Version: v1.30.0-eks-xxxxxxx

@@ -196,6 +196,35 @@ EOF
 
 ---
 
+> **⚠️ ข้อควรระวัง: redis-ha Bootstrap Issue**
+>
+> บน cluster ที่ยังไม่เคยมี redis-ha/sentinel มาก่อน (fresh cluster) redis-ha pods อาจ fail ระหว่าง bootstrap เนื่องจาก sentinel ต้องการ quorum ก่อนจะ elect master ได้ ซึ่งอาจทำให้ `helm install --wait` timeout
+>
+> **วิธีแก้ (เลือกอย่างใดอย่างหนึ่ง):**
+>
+> 1. **ติดตั้งแบบ single redis ก่อน** แล้วค่อยเปลี่ยนเป็น redis-ha ภายหลัง:
+>    ```bash
+>    helm install argocd argo/argo-cd -n argocd \
+>      --set redis-ha.enabled=false \
+>      --set redis.enabled=true \
+>      --timeout 10m --wait
+>    ```
+>    หลังจาก ArgoCD ทำงานปกติแล้ว จึง upgrade เป็น redis-ha:
+>    ```bash
+>    helm upgrade argocd argo/argo-cd -n argocd \
+>      -f values-ha.yaml --timeout 10m --wait
+>    ```
+>
+> 2. **ข้าม --wait flag** แล้วรอ sentinel bootstrap เอง (อาจใช้เวลา 3-5 นาที):
+>    ```bash
+>    helm install argocd argo/argo-cd -n argocd \
+>      -f values-ha.yaml --timeout 10m
+>    # รอจนกว่า redis-ha pods ทั้งหมดจะ Ready
+>    kubectl get pods -n argocd -w
+>    ```
+
+---
+
 ## 3. ติดตั้ง ArgoCD ด้วย Helm
 
 รันคำสั่งติดตั้งพร้อม custom values:

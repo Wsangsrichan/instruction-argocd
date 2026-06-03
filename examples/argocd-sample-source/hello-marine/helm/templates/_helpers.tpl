@@ -37,5 +37,5 @@ Selector labels
 app.kubernetes.io/name: {{ include "hello-marine.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 app: hello-marine
-environment: {{ .Values.env.APP_ENV | default "development" }}
+environment: {{ .Values.environment | default "development" }}
 {{- end }}

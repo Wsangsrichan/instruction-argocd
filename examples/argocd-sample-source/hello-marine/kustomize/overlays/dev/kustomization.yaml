@@ -22,7 +22,6 @@ configMapGenerator:
 patches:
   - path: patch-replicas.yaml
   - path: patch-resources.yaml
-  - path: patch-ingress.yaml
 
 images:
   - name: hello-marine

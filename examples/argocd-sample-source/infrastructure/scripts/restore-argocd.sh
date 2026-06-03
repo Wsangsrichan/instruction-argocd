@@ -66,7 +66,11 @@ if [ -f "$RESTORE_PATH/applications.yaml" ]; then
   log "  ✅ Applications restored"
 else
   log "  ⚠ No applications in backup — restoring from full export..."
-  [ -f "$RESTORE_PATH/full-export.yaml" ] && kubectl apply -f "$RESTORE_PATH/full-export.yaml"
+  if [ -f "$RESTORE_PATH/full-export.yaml" ] && [ -s "$RESTORE_PATH/full-export.yaml" ]; then
+    kubectl apply -f "$RESTORE_PATH/full-export.yaml"
+  else
+    log "  ⚠ full-export.yaml is empty or missing (argocd CLI not available)"
+  fi
 fi
 
 # 5. Restore ApplicationSets

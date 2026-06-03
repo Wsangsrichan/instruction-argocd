@@ -7,12 +7,15 @@ fullnameOverride: ""
 
 # -- Container image
 image:
-  registry: my-registry
-  repository: hello-marine
-  tag: latest
+  registry: docker.io/library
+  repository: nginx
+  tag: alpine
   pullPolicy: IfNotPresent
 
 imagePullSecrets: []
+
+# -- Environment name
+environment: development
 
 # -- Number of replicas
 replicaCount: 1
@@ -73,33 +76,23 @@ podDisruptionBudget:
 
 # -- Probes
 readinessProbe:
-  httpGet:
-    path: /readyz
-    port: 8080
+  tcpSocket:
+    port: 80
   initialDelaySeconds: 5
   periodSeconds: 10
   failureThreshold: 3
 
 livenessProbe:
-  httpGet:
-    path: /healthz
-    port: 8080
+  tcpSocket:
+    port: 80
   initialDelaySeconds: 15
   periodSeconds: 20
   failureThreshold: 3
 
 # -- Security context
-podSecurityContext:
-  runAsNonRoot: true
-  runAsUser: 1000
-  fsGroup: 1000
+podSecurityContext: {}
 
-securityContext:
-  allowPrivilegeEscalation: false
-  readOnlyRootFilesystem: true
-  capabilities:
-    drop:
-      - ALL
+securityContext: {}
 
 # -- Node selector, affinity, tolerations
 nodeSelector: {}

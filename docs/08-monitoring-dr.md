@@ -10,13 +10,15 @@ ArgoCD มี built-in Prometheus metrics endpoint ที่ `argocd-metrics:808
 
 ### 1.1 เปิด Metrics
 
+> **⚠ หมายเหตุ**: metrics services (`argocd-metrics`, `argocd-server-metrics`) จะถูกสร้างเมื่อ enable ใน Helm values เท่านั้น ถ้าไม่ได้ enable จะไม่มี service เหล่านี้
+
 ```yaml
 # values.yaml สำหรับ ArgoCD Helm
 controller:
   metrics:
-    enabled: true
+    enabled: true          # ✅ ต้อง enable
     serviceMonitor:
-      enabled: true       # ถ้าใช้ Prometheus Operator
+      enabled: true        # ถ้าใช้ Prometheus Operator
       namespace: monitoring
 
 server:
@@ -161,6 +163,8 @@ kubectl logs -n argocd -l app.kubernetes.io/name=argocd-server -f --tail=100
 
 ### 3.2 Backup Script
 
+> **⚠ หมายเหตุ**: กรณีใช้ `redis` (non-HA) label เป็น `argocd-redis` ไม่ใช่ `argocd-redis-ha` — ตรวจสอบ labels ก่อนใช้
+
 ```bash
 #!/bin/bash
 # backup-argocd.sh — รัน cron job ทุกวัน
@@ -181,6 +185,7 @@ kubectl get applications.argoproj.io --all-namespaces -o yaml > "$BACKUP_DIR/app
 kubectl get appprojects.argoproj.io --all-namespaces -o yaml > "$BACKUP_DIR/appprojects.yaml"
 
 # 4. Export ด้วย argocd admin (รวมทุกอย่าง)
+# หมายเหตุ: ต้องลง argocd CLI ก่อน (`argocd` binary)
 argocd admin export -n argocd > "$BACKUP_DIR/full-export.yaml"
 
 # 5. Backup Sealed Secrets Key (สำคัญมาก!)
@@ -214,6 +219,9 @@ kubectl apply -f "$BACKUP_DIR/applications.yaml"
 
 # 4. Restore AppProjects
 kubectl apply -f "$BACKUP_DIR/appprojects.yaml"
+
+# หมายเหตุ: ถ้า full-export.yaml ว่างเปล่า (argocd CLI ไม่มี) ให้ข้าม
+# [ -s "$BACKUP_DIR/full-export.yaml" ] && kubectl apply -f "$BACKUP_DIR/full-export.yaml"
 
 echo "✅ Restore complete. Check ArgoCD UI..."
 ```
@@ -313,7 +321,7 @@ echo -e "\n📊 Out of Sync:"
 argocd app list 2>/dev/null | grep "OutOfSync" || echo "  None"
 
 echo -e "\n📊 Redis Status:"
-kubectl exec -n argocd deploy/argocd-redis-ha-server-0 -- redis-cli ping 2>/dev/null || echo "  Redis not responding"
+kubectl exec -n argocd deploy/argocd-redis -- redis-cli ping 2>/dev/null || echo "  Redis not responding"
 
 echo -e "\n📊 Resource Usage:"
 kubectl top pods -n argocd 2>/dev/null || echo "  metrics-server not available"
