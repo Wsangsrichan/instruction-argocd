@@ -5,7 +5,7 @@
 # --- Global HA Mode ---
 global:
   image:
-    tag: "v3.2.12"
+    tag: "v3.4.3"  #v3.2.12
 
 # --- Server (API + UI) ---
 server:
