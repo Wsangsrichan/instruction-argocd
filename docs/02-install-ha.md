@@ -47,7 +47,7 @@ cat > values-ha.yaml << 'EOF'
 # --- Global HA Mode ---
 global:
   image:
-    tag: "v3.2.12"
+    tag: "v3.4.3"
 
 # --- Server (API + UI) ---
 server:

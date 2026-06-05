@@ -5,7 +5,7 @@
 
 global:
   image:
-    tag: "v3.2.12"
+    tag: "v3.4.3"
 
 # --- Server (API + UI) ---
 server:
